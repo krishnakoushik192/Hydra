@@ -17,7 +17,7 @@ import {
   playEffect,
   setView
 } from './characterWindow'
-import type { DripAction, Settings } from '../shared/types'
+import type { HydraAction, Settings } from '../shared/types'
 
 const HOUR = 3_600_000
 /** With no reminder waiting and no bubble open, the character walks off after this long. */
@@ -25,12 +25,12 @@ const IDLE_LEAVE_MS = 12_000
 
 /**
  * Wires the pieces together: the scheduler says WHEN, this decides HOW
- * (Drip walks in, or a toast if a fullscreen app is in front), and handles
+ * (Hydra walks in, or a toast if a fullscreen app is in front), and handles
  * what the user clicks.
  */
 const scheduler = new Scheduler()
 
-/** Why Drip is currently on screen. */
+/** Why Hydra is currently on screen. */
 let visitReason: 'reminder' | 'peek' | null = null
 /** Bumped on every new visit so delayed "walk away" timers from an older visit do nothing. */
 let visitId = 0
@@ -41,7 +41,7 @@ let startWithWindows = getSettings().startWithWindows
 
 export function startCompanion(): void {
   createCharacterWindow({ onAction, buildContextMenu: menu, onActivity: () => (lastActivityAt = Date.now()) })
-  createTray(showDrip, menu)
+  createTray(showHydra, menu)
   initSettings(applySettings)
 
   /*
@@ -62,7 +62,7 @@ export function startCompanion(): void {
     deliverReminder('first')
   })
   scheduler.on('nudge', () => deliverReminder('nudge'))
-  // Still due but Drip isn't out (e.g. a fullscreen game just closed): come out now.
+  // Still due but Hydra isn't out (e.g. a fullscreen game just closed): come out now.
   scheduler.on('still-due', () => {
     if (!isOnScreen() && !isUserBusy()) deliverReminder('first')
   })
@@ -75,8 +75,8 @@ export function startCompanion(): void {
 
   syncProgress()
   scheduler.start()
-  // Dev aid: DRIP_OPEN_SETTINGS=1 opens the settings window at launch.
-  if (!app.isPackaged && process.env['DRIP_OPEN_SETTINGS']) openSettings()
+  // Dev aid: HYDRA_OPEN_SETTINGS=1 opens the settings window at launch.
+  if (!app.isPackaged && process.env['HYDRA_OPEN_SETTINGS']) openSettings()
   // Keep the tray tooltip's "next reminder in N min" roughly current.
   setInterval(updateTooltip, 30_000)
 }
@@ -94,7 +94,7 @@ function syncProgress(): void {
 function updateTooltip(): void {
   const p = progress()
   const next = nextInText()
-  setTrayTooltip(`Drip · ${litres(p.drankMl)} of ${litres(p.goalMl)} today${next ? ` · next ${next}` : ''}`)
+  setTrayTooltip(`Hydra · ${litres(p.drankMl)} of ${litres(p.goalMl)} today${next ? ` · next ${next}` : ''}`)
 }
 
 function nextInText(): string | null {
@@ -112,7 +112,7 @@ function applySettings(s: Settings): void {
   if (s.startWithWindows !== startWithWindows) {
     startWithWindows = s.startWithWindows
     // In dev, Windows must launch electron.exe *with* the app folder; packaged
-    // builds just launch Drip.exe.
+    // builds just launch Hydra.exe.
     app.setLoginItemSettings(
       app.isPackaged
         ? { openAtLogin: s.startWithWindows }
@@ -169,9 +169,9 @@ function endReminderVisit(): void {
   leave()
 }
 
-/* ---------------- Peek (tray click / menu "Show Drip") ---------------- */
+/* ---------------- Peek (tray click / menu "Show Hydra") ---------------- */
 
-function showDrip(): void {
+function showHydra(): void {
   if (visitReason === 'reminder' && isOnScreen()) return
   visitReason = 'peek'
   const id = ++visitId
@@ -182,9 +182,9 @@ function showDrip(): void {
   })
 }
 
-/* ---------------- What the user clicked on Drip ---------------- */
+/* ---------------- What the user clicked on Hydra ---------------- */
 
-function onAction(action: DripAction): void {
+function onAction(action: HydraAction): void {
   lastActivityAt = Date.now()
   switch (action) {
     case 'done':
@@ -264,7 +264,7 @@ function leaveSoon(ms: number): void {
 /* ---------------- Menu (tray + right-click) ---------------- */
 
 const actions: MenuActions = {
-  showDrip,
+  showHydra,
   drinkNow: () => {
     if (!isOnScreen()) {
       // Show the happy reaction too, so the click feels acknowledged.

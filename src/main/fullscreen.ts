@@ -24,7 +24,7 @@ if (process.platform === 'win32') {
     query = shell32.func('long __stdcall SHQueryUserNotificationState(_Out_ int *pquns)') as QueryFn
   } catch (err) {
     // Not fatal: without it we simply never treat the user as busy.
-    console.warn('[drip] fullscreen detection unavailable:', err)
+    console.warn('[hydra] fullscreen detection unavailable:', err)
   }
 }
 

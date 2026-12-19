@@ -1,13 +1,37 @@
+import { app } from 'electron'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import Store from 'electron-store'
 import type { Settings, StoreShape } from '../shared/types'
 import { DEFAULT_SETTINGS } from '../shared/defaults'
 
 /**
- * All persistent data lives in one JSON file in %APPDATA%\drip\drip.json.
+ * The app was called "Drip" before v0.2.0, with its data in
+ * %APPDATA%\Drip\drip.json (macOS: ~/Library/Application Support/Drip).
+ * On the first run as Hydra, copy that file over so history and settings
+ * survive the rename. The old file is left in place, untouched.
+ */
+function migrateFromDrip(): void {
+  const target = join(app.getPath('userData'), 'hydra.json')
+  const old = join(app.getPath('appData'), 'Drip', 'drip.json')
+  // Test copies with their own data folder (HYDRA_USER_DATA) start fresh.
+  if (process.env['HYDRA_USER_DATA'] && !app.isPackaged) return
+  if (existsSync(target) || !existsSync(old)) return
+  try {
+    mkdirSync(app.getPath('userData'), { recursive: true })
+    copyFileSync(old, target)
+  } catch (err) {
+    console.warn('[hydra] could not carry over Drip data:', err)
+  }
+}
+migrateFromDrip()
+
+/**
+ * All persistent data lives in one JSON file: %APPDATA%\Hydra\hydra.json.
  * No backend, no login.
  */
 export const storage = new Store<StoreShape>({
-  name: 'drip',
+  name: 'hydra',
   defaults: {
     settings: DEFAULT_SETTINGS,
     position: null,

@@ -1,10 +1,10 @@
 import '@fontsource-variable/inter'
-import { Drip } from './drip'
+import { Character } from './character'
 import { playChime } from './chime'
 import type { ViewState } from '../../shared/types'
 
 const stage = document.getElementById('stage')!
-const drip = new Drip(document.getElementById('drip')!)
+const drip = new Character(document.getElementById('drip')!)
 const bubble = document.getElementById('bubble')!
 const bTitle = bubble.querySelector('.b-title') as HTMLElement
 const bSub = bubble.querySelector('.b-sub') as HTMLElement
@@ -14,12 +14,12 @@ const bActions = bubble.querySelector('.b-actions') as HTMLElement
 
 let view: ViewState | null = null
 drip.setFullness(0)
-// Start paused: the window exists hidden until Drip's first visit.
+// Start paused: the window exists hidden until Hydra's first visit.
 document.body.classList.add('paused')
 
 /* ---------------- State from main ---------------- */
 
-/** Animate only while Drip is actually visible on screen. */
+/** Animate only while Hydra is actually visible on screen. */
 function setActive(active: boolean): void {
   document.body.classList.toggle('paused', !active)
   if (active) drip.startBlinking()
@@ -29,7 +29,7 @@ function setActive(active: boolean): void {
   }
 }
 
-window.drip.onView((v) => {
+window.hydra.onView((v) => {
   if (v.onScreen !== view?.onScreen) setActive(v.onScreen && document.visibilityState === 'visible')
   view = v
   drip.setMood(v.mood)
@@ -38,7 +38,7 @@ window.drip.onView((v) => {
   renderBubble(v)
 })
 
-window.drip.onEffect((effect) => {
+window.hydra.onEffect((effect) => {
   if (effect === 'chime') void playChime()
   else if (effect === 'nudge') drip.play('nudge', 900)
   else if (effect === 'celebrate') drip.celebrate()
@@ -96,14 +96,14 @@ function button(label: string, action: 'done' | 'later' | 'add-glass', primary: 
   const b = document.createElement('button')
   b.textContent = label
   b.className = primary ? 'primary' : 'ghost'
-  b.addEventListener('click', () => window.drip.act(action))
+  b.addEventListener('click', () => window.hydra.act(action))
   return b
 }
 
 /** The progress bubble closes itself after a while, unless the cursor is on it. */
 function armBubbleTimer(): void {
   clearBubbleTimer()
-  bubbleTimer = window.setTimeout(() => window.drip.act('bubble-timeout'), PROGRESS_BUBBLE_MS)
+  bubbleTimer = window.setTimeout(() => window.hydra.act('bubble-timeout'), PROGRESS_BUBBLE_MS)
 }
 function clearBubbleTimer(): void {
   if (bubbleTimer !== null) window.clearTimeout(bubbleTimer)
@@ -117,7 +117,7 @@ bubble.addEventListener('pointerleave', () => {
 /* ---------------- Click-through hit testing ----------------
  * The main process keeps the window ignoring the mouse but forwarding moves
  * (see characterWindow.ts). Here we check whether the cursor is over an
- * element marked [data-hit] (Drip's actual shape or the bubble, not the
+ * element marked [data-hit] (Hydra's actual shape or the bubble, not the
  * window rectangle) and only then ask main to catch clicks. Only state
  * *changes* are sent over IPC.
  */
@@ -127,7 +127,7 @@ let dragging = false
 function setInteractive(value: boolean): void {
   if (value === interactive) return
   interactive = value
-  window.drip.setInteractive(value)
+  window.hydra.setInteractive(value)
 }
 
 function hitAt(x: number, y: number): Element | null {
@@ -141,7 +141,7 @@ document.documentElement.addEventListener('mouseleave', () => {
   if (!dragging) setInteractive(false)
 })
 
-/* ---------------- Drag, click, double-click on Drip ----------------
+/* ---------------- Drag, click, double-click on Hydra ----------------
  * A press that moves more than a few pixels becomes a drag (main moves the
  * window). Otherwise it's a click; two clicks close together are a
  * double-click, so a single click waits briefly before acting.
@@ -151,12 +151,12 @@ const DOUBLE_CLICK_MS = 260
 let press: { x: number; y: number; id: number } | null = null
 let clickTimer: number | null = null
 
-function onDrip(x: number, y: number): boolean {
+function onHydra(x: number, y: number): boolean {
   return !!hitAt(x, y)?.matches('[data-drag]')
 }
 
 stage.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !onDrip(e.clientX, e.clientY)) return
+  if (e.button !== 0 || !onHydra(e.clientX, e.clientY)) return
   press = { x: e.screenX, y: e.screenY, id: e.pointerId }
   // Capture so we still get pointerup if the cursor outruns the window.
   stage.setPointerCapture(e.pointerId)
@@ -167,7 +167,7 @@ stage.addEventListener('pointermove', (e) => {
   if (Math.hypot(e.screenX - press.x, e.screenY - press.y) > DRAG_THRESHOLD) {
     dragging = true
     stage.classList.add('dragging')
-    window.drip.dragStart()
+    window.hydra.dragStart()
   }
 })
 
@@ -178,8 +178,8 @@ function endPress(e: PointerEvent, isCancel: boolean): void {
   if (dragging) {
     dragging = false
     stage.classList.remove('dragging')
-    window.drip.dragEnd()
-    // The window moved under the cursor: re-check whether we are still over Drip.
+    window.hydra.dragEnd()
+    // The window moved under the cursor: re-check whether we are still over Hydra.
     setInteractive(!!hitAt(e.clientX, e.clientY))
   } else if (!isCancel) {
     onClick()
@@ -198,7 +198,7 @@ function onClick(): void {
   clickTimer = window.setTimeout(() => {
     clickTimer = null
     drip.play('boop', 400)
-    window.drip.act('toggle-progress')
+    window.hydra.act('toggle-progress')
   }, DOUBLE_CLICK_MS)
 }
 
@@ -208,7 +208,7 @@ stage.addEventListener('lostpointercapture', (e) => endPress(e, true))
 
 stage.addEventListener('contextmenu', (e) => {
   e.preventDefault()
-  if (hitAt(e.clientX, e.clientY)) window.drip.showContextMenu()
+  if (hitAt(e.clientX, e.clientY)) window.hydra.showContextMenu()
 })
 
 /* ---------------- Pause when hidden ---------------- */

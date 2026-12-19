@@ -2,17 +2,17 @@ import { app, BrowserWindow, ipcMain, screen, type IpcMainEvent, type Menu, type
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
 import { WIN_W, WIN_H } from '../shared/defaults'
-import type { DripAction, DripEffect, ViewState } from '../shared/types'
+import type { HydraAction, HydraEffect, ViewState } from '../shared/types'
 import { displayFor, restore, restingY, settle } from './positioning'
 import { storage, getSettings } from './storage'
 
 /** Walking speed along the taskbar, DIP per second. */
 const WALK_SPEED = 120
-/** How far past the screen edge Drip starts/ends a walk (its body is ~58 DIP in from the window edge). */
+/** How far past the screen edge Hydra starts/ends a walk (its body is ~58 DIP in from the window edge). */
 const OFFSTAGE = 40
 
 export interface CharacterHandlers {
-  onAction(action: DripAction): void
+  onAction(action: HydraAction): void
   buildContextMenu(): Menu
   /** The user dragged the character (counts as interacting with it). */
   onActivity(): void
@@ -75,13 +75,13 @@ export function createCharacterWindow(h: CharacterHandlers): BrowserWindow {
 
   /*
    * CLICK-THROUGH — why this dance:
-   * The window is a transparent rectangle, but only Drip (and its bubble)
+   * The window is a transparent rectangle, but only Hydra (and its bubble)
    * should be clickable. Windows can't hit-test per pixel for us, so by
    * default we tell it to ignore the mouse entirely; clicks fall through to
    * whatever is behind. `forward: true` keeps sending mousemove events to the
    * page anyway, which lets the renderer hit-test the cursor against the SVG
    * shape and ask us (setInteractive) to catch the mouse only while it is over
-   * Drip.
+   * Hydra.
    */
   win.setIgnoreMouseEvents(true, { forward: true })
   // macOS: follow the user across Spaces (desktops) instead of staying on one.
@@ -124,7 +124,7 @@ export function getView(): ViewState {
   return view
 }
 
-export function playEffect(effect: DripEffect): void {
+export function playEffect(effect: HydraEffect): void {
   if (win && pageReady) win.webContents.send(IPC.effect, effect)
 }
 
@@ -133,11 +133,11 @@ function pushView(): void {
 }
 
 /* ------------------------------------------------------------------ *
- * Visits: Drip normally isn't on screen. When it is needed it walks in
+ * Visits: Hydra normally isn't on screen. When it is needed it walks in
  * from the right edge along the taskbar, and walks back out afterwards.
  * ------------------------------------------------------------------ */
 
-/** Walk on screen to Drip's spot; `onArrive` runs once it is standing there. */
+/** Walk on screen to Hydra's spot; `onArrive` runs once it is standing there. */
 export function enter(onArrive: () => void): void {
   if (!win) return
   if (phase === 'here' || phase === 'entering') {
@@ -272,7 +272,7 @@ function registerIpc(): void {
   ipcMain.on(IPC.showContextMenu, (e) => {
     if (fromCharacter(e)) handlers.buildContextMenu().popup({ window: win! })
   })
-  ipcMain.on(IPC.action, (e, action: DripAction) => {
+  ipcMain.on(IPC.action, (e, action: HydraAction) => {
     if (fromCharacter(e)) handlers.onAction(action)
   })
 }
@@ -280,7 +280,7 @@ function registerIpc(): void {
 /*
  * DRAGGING — why not `-webkit-app-region: drag`:
  * An app-region swallows every mouse event (no click, double-click or
- * right-click on Drip) and fights with setIgnoreMouseEvents. Instead the
+ * right-click on Hydra) and fights with setIgnoreMouseEvents. Instead the
  * renderer only says "drag started/ended" and the main process moves the
  * window to follow the real cursor. screen.getCursorScreenPoint() is in DIPs
  * across all monitors, so this stays correct on mixed-DPI setups.
@@ -332,7 +332,7 @@ function endDrag(): void {
 
 /*
  * Monitors get plugged/unplugged, DPI changes, the taskbar gets resized or
- * moved. If Drip is on screen, re-derive its spot from the saved relative
+ * moved. If Hydra is on screen, re-derive its spot from the saved relative
  * position so it stays on the taskbar (or comes back to the primary display).
  */
 let displaysWatched = false

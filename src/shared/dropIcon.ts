@@ -1,5 +1,5 @@
 /*
- * Tiny anti-aliased rasteriser for Drip's water-drop icon. Pure code (no
+ * Tiny anti-aliased rasteriser for Hydra's water-drop icon. Pure code (no
  * Electron, no Node APIs) so it is shared by the tray icon at runtime and by
  * scripts/make-icons.mjs, which writes the app/installer icon at build time.
  */

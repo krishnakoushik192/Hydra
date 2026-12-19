@@ -15,7 +15,7 @@ const SNAP_DISTANCE = 48
  *
  * If the taskbar is on the top/left/right (or auto-hidden, where workArea ==
  * bounds) the work-area bottom is simply the bottom of the usable screen, so
- * Drip still "stands on the floor" there. One rule covers every layout.
+ * Hydra still "stands on the floor" there. One rule covers every layout.
  *
  * All values are DIPs: Electron already divides by the display's scale factor,
  * so the same math works at 100%, 150%, 200% … and on mixed-DPI setups.
@@ -71,7 +71,7 @@ export function toSaved(p: Point, display: Display, onTaskbar: boolean): SavedPo
 /**
  * Turn a saved position back into screen coordinates. If that monitor is gone
  * (laptop undocked) fall back to the primary display's taskbar instead of
- * leaving Drip somewhere off-screen.
+ * leaving Hydra somewhere off-screen.
  */
 export function restore(saved: SavedPosition | null): Point {
   const display = saved && screen.getAllDisplays().find((d) => d.id === saved.displayId)

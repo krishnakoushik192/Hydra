@@ -46,7 +46,7 @@ export function openSettings(): void {
     maximizable: false,
     fullscreenable: false,
     show: false,
-    title: 'Drip settings',
+    title: 'Hydra settings',
     icon: trayIconImage(32),
     backgroundColor: '#0B0B0B',
     autoHideMenuBar: true,

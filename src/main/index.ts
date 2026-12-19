@@ -4,9 +4,9 @@ import { startCompanion } from './controller'
 
 // Windows: toasts are attributed to (and only shown reliably for) an AppUserModelId.
 // Must match `appId` in electron-builder.yml.
-if (process.platform === 'win32') app.setAppUserModelId('com.drip.desktop')
+if (process.platform === 'win32') app.setAppUserModelId('com.hydra.desktop')
 
-// Only one Drip at a time.
+// Only one Hydra at a time.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {

@@ -1,7 +1,7 @@
 {
-  "name": "drip",
-  "productName": "Drip",
-  "version": "0.1.0",
+  "name": "hydra",
+  "productName": "Hydra",
+  "version": "0.2.0",
   "description": "A tiny desktop companion that reminds you to drink water.",
   "main": "out/main/index.js",
   "author": "krishnakoushik192",

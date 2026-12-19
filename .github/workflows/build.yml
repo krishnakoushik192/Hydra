@@ -55,7 +55,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Drip-${{ matrix.target }}
+          name: Hydra-${{ matrix.target }}
           path: |
             release/*.exe
             release/*.dmg
@@ -73,4 +73,4 @@ jobs:
       - name: Create GitHub Release with the installers
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Drip $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Hydra $GITHUB_REF_NAME" --generate-notes

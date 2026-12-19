@@ -1,4 +1,4 @@
-import type { DripMood } from '../../shared/types'
+import type { HydraMood } from '../../shared/types'
 
 /**
  * The companion: a chibi, figurine-style version of the user, drawn as inline
@@ -201,12 +201,12 @@ const SVG = `
 <div class="sparkles" aria-hidden="true"></div>
 `
 
-export class Drip {
+export class Character {
   private readonly el: HTMLElement
   private readonly water: SVGRectElement
   private readonly sparkles: HTMLElement
   private blinkTimer: number | null = null
-  private mood: DripMood = 'idle'
+  private mood: HydraMood = 'idle'
 
   constructor(el: HTMLElement) {
     this.el = el
@@ -216,7 +216,7 @@ export class Drip {
     this.setMood('idle')
   }
 
-  setMood(mood: DripMood): void {
+  setMood(mood: HydraMood): void {
     this.el.classList.remove(`mood-${this.mood}`)
     this.mood = mood
     this.el.classList.add(`mood-${mood}`)

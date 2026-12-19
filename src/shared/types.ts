@@ -1,7 +1,7 @@
-/** Visual states Drip can be in. The main process decides which one is active. */
-export type DripMood = 'idle' | 'walk' | 'sleepy' | 'thirsty' | 'happy'
+/** Visual states Hydra can be in. The main process decides which one is active. */
+export type HydraMood = 'idle' | 'walk' | 'sleepy' | 'thirsty' | 'happy'
 
-/** Which speech bubble (if any) is open above Drip. */
+/** Which speech bubble (if any) is open above Hydra. */
 export type Bubble = 'reminder' | 'progress' | null
 
 export interface Settings {
@@ -20,7 +20,7 @@ export interface Settings {
 }
 
 /**
- * Where Drip was last left. Stored relative to a display's work area (not as
+ * Where Hydra was last left. Stored relative to a display's work area (not as
  * absolute screen coordinates) so it survives monitors being rearranged,
  * resolution/DPI changes and the taskbar being resized.
  */
@@ -28,7 +28,7 @@ export interface SavedPosition {
   displayId: number
   relX: number
   relY: number
-  /** True when Drip was sitting on the taskbar edge: we re-snap to it on restore. */
+  /** True when Hydra was sitting on the taskbar edge: we re-snap to it on restore. */
   onTaskbar: boolean
 }
 
@@ -52,11 +52,11 @@ export interface SettingsSnapshot {
 
 /** Everything the character page needs to draw itself. Sent main → renderer. */
 export interface ViewState {
-  /** False while Drip is off screen: the page pauses all animation. */
+  /** False while Hydra is off screen: the page pauses all animation. */
   onScreen: boolean
-  mood: DripMood
+  mood: HydraMood
   bubble: Bubble
-  /** Direction Drip is facing/walking. */
+  /** Direction Hydra is facing/walking. */
   facing: 'left' | 'right'
   drankMl: number
   goalMl: number
@@ -64,7 +64,7 @@ export interface ViewState {
 }
 
 /** One-shot effects main asks the page to play. */
-export type DripEffect = 'chime' | 'nudge' | 'celebrate'
+export type HydraEffect = 'chime' | 'nudge' | 'celebrate'
 
 /** Things the user did on the character page. Sent renderer → main. */
-export type DripAction = 'done' | 'later' | 'add-glass' | 'toggle-progress' | 'bubble-timeout'
+export type HydraAction = 'done' | 'later' | 'add-glass' | 'toggle-progress' | 'bubble-timeout'

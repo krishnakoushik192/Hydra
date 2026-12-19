@@ -13,7 +13,7 @@ export interface MenuModel {
 }
 
 export interface MenuActions {
-  showDrip(): void
+  showHydra(): void
   drinkNow(): void
   remindNow(): void
   togglePause(): void
@@ -56,7 +56,7 @@ export function buildMenu(m: MenuModel, a: MenuActions): Menu {
     { label: status, enabled: false },
     { type: 'separator' },
     { label: `I drank a glass (+${m.glassMl} ml)`, click: a.drinkNow },
-    { label: 'Show Drip', click: a.showDrip },
+    { label: 'Show Hydra', click: a.showHydra },
     { label: 'Remind me now', click: a.remindNow },
     { type: 'separator' },
     { label: 'Remind every', submenu: intervalItems },
@@ -66,7 +66,7 @@ export function buildMenu(m: MenuModel, a: MenuActions): Menu {
     { label: m.paused ? 'Resume reminders' : 'Pause 1 hour', click: a.togglePause },
     { label: m.hiddenToday ? 'Turn back on for today' : 'Hide for today', click: a.toggleHideToday },
     { type: 'separator' },
-    { label: 'Quit Drip', click: a.quit }
+    { label: 'Quit Hydra', click: a.quit }
   ])
 }
 

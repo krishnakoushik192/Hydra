@@ -1,4 +1,4 @@
-# Drip 💧
+# Hydra 💧
 
 A tiny desktop companion that reminds you to drink water. It stays out of the way: every 45 minutes a chibi
 character walks in along the Windows taskbar, holds up a water bottle and asks you to drink, then walks back out.
@@ -51,10 +51,10 @@ npm start
 To see a reminder right away instead of waiting 45 minutes, use the tray menu's **Remind me now**, or start with:
 
 ```powershell
-$env:DRIP_FIRST_REMINDER_SEC = 5; npm run dev
+$env:HYDRA_FIRST_REMINDER_SEC = 5; npm run dev
 ```
 
-`$env:DRIP_USER_DATA = "C:\some\test\folder"` runs a dev copy with separate data (it won't touch your real history). `$env:DRIP_OPEN_SETTINGS = 1` opens the settings window at launch.
+`$env:HYDRA_USER_DATA = "C:\some\test\folder"` runs a dev copy with separate data (it won't touch your real history). `$env:HYDRA_OPEN_SETTINGS = 1` opens the settings window at launch.
 
 > If `npm run dev` says **"Electron uninstall"**, the Electron binary did not download during install. Run `node node_modules/electron/install.js` once.
 
@@ -62,14 +62,14 @@ $env:DRIP_FIRST_REMINDER_SEC = 5; npm run dev
 
 Download the installer for your system from the [Releases page](https://github.com/krishnakoushik192/Hydra/releases):
 
-- **Windows:** `Drip-Setup-x.y.z.exe`. The app isn't code-signed, so SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
-- **macOS:** `Drip-x.y.z-mac-arm64.dmg` (Apple Silicon) or `-mac-x64.dmg` (Intel). Open the .dmg and drag Drip to Applications. It isn't signed with an Apple Developer ID, so the first time, **right-click Drip → Open → Open** (or run `xattr -dr com.apple.quarantine /Applications/Drip.app`). Drip lives in the menu bar; there's no Dock icon.
+- **Windows:** `Hydra-Setup-x.y.z.exe`. The app isn't code-signed, so SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+- **macOS:** `Hydra-x.y.z-mac-arm64.dmg` (Apple Silicon) or `-mac-x64.dmg` (Intel). Open the .dmg and drag Hydra to Applications. It isn't signed with an Apple Developer ID, so the first time, **right-click Hydra → Open → Open** (or run `xattr -dr com.apple.quarantine /Applications/Hydra.app`). Hydra lives in the menu bar; there's no Dock icon.
 
 ## Build the installers
 
 ```powershell
-npm run dist:win   # on Windows → release/Drip-Setup-x.y.z.exe
-npm run dist:mac   # on a Mac   → release/Drip-x.y.z-mac-arm64.dmg and -x64.dmg
+npm run dist:win   # on Windows → release/Hydra-Setup-x.y.z.exe
+npm run dist:mac   # on a Mac   → release/Hydra-x.y.z-mac-arm64.dmg and -x64.dmg
 ```
 
 A `.dmg` can only be built on macOS, so GitHub Actions builds both: run **Actions → Build installers → Run workflow** (installers appear as run artifacts), or push a version tag to publish a Release with both installers attached:
@@ -103,12 +103,12 @@ src/
    └─ settings/       settings window (dark #0B0B0B, gold #D4AF37, Inter)
 ```
 
-Data is stored in `%APPDATA%\Drip\drip.json`.
+Data is stored in `%APPDATA%\Hydra\hydra.json` (macOS: `~/Library/Application Support/Hydra/hydra.json`). Data from the older "Drip" version is copied over automatically on first launch.
 
 ## How the tricky parts work
 
-- **Click-through:** the window ignores the mouse (`setIgnoreMouseEvents(true, { forward: true })`) but still receives mouse-move events. The page hit-tests the cursor against Drip's SVG shape and only asks the main process to catch clicks while the cursor is over Drip.
-- **Taskbar position:** a display's `workArea` excludes the taskbar, so the bottom of the work area is the top of the taskbar. Drip's window bottom is placed there.
+- **Click-through:** the window ignores the mouse (`setIgnoreMouseEvents(true, { forward: true })`) but still receives mouse-move events. The page hit-tests the cursor against Hydra's SVG shape and only asks the main process to catch clicks while the cursor is over Hydra.
+- **Taskbar position:** a display's `workArea` excludes the taskbar, so the bottom of the work area is the top of the taskbar. Hydra's window bottom is placed there.
 - **Sleep/wake:** the scheduler stores the absolute time the next reminder is due and checks it every 15 s, instead of one long `setTimeout`. After the PC sleeps, the next check sees the real clock, so nothing fires in a burst; on resume there's a 1-minute grace period. Midnight reset needs no timer: history is keyed by local date.
 - **Fullscreen:** `SHQueryUserNotificationState` is the same check Windows uses before showing its own notifications.
 - **Dragging:** the renderer reports drag start/end; the main process moves the window to follow `screen.getCursorScreenPoint()` (DIPs, correct across monitors and scaling). The position is saved relative to the display it was dropped on and snaps back onto the taskbar when dropped near it.

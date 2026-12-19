@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SNOOZE_MIN = 10
 /** An ignored reminder nudges again after this long… */
 export const NUDGE_EVERY_MIN = 10
-/** …at most this many times, then Drip gives up until the next interval. */
+/** …at most this many times, then Hydra gives up until the next interval. */
 export const MAX_NUDGES = 3
 
 /**

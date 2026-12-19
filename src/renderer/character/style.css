@@ -3,7 +3,7 @@
  * - Continuous animations only touch `transform`/`opacity`, which the GPU
  *   compositor runs without repainting the SVG.
  * - Blinking is a short class toggle every few seconds, not a running loop.
- * - When Drip is off screen the window is hidden and everything is paused.
+ * - When Hydra is off screen the window is hidden and everything is paused.
  */
 :root {
   --ink: #16385c;
@@ -28,7 +28,7 @@ body {
   inset: 0;
 }
 
-/* ================= Drip ================= */
+/* ================= Hydra ================= */
 
 .drip {
   position: absolute;
@@ -368,7 +368,7 @@ body {
 }
 @keyframes sparkle {
   0% {
-    /* start already outside the face so no sparkle covers Drip's eyes/mouth */
+    /* start already outside the face so no sparkle covers Hydra's eyes/mouth */
     opacity: 0;
     transform: translate(calc(var(--dx) * 0.55), calc(var(--dy) * 0.55)) scale(0.4);
   }
@@ -417,7 +417,7 @@ body {
   display: none;
 }
 .bubble::after {
-  /* tail pointing at Drip */
+  /* tail pointing at Hydra */
   content: '';
   position: absolute;
   left: 50%;

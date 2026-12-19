@@ -3,8 +3,8 @@
 # or let .github/workflows/build.yml build both on GitHub.
 
 # Must match app.setAppUserModelId() in src/main/index.ts (Windows toasts).
-appId: com.drip.desktop
-productName: Drip
+appId: com.hydra.desktop
+productName: Hydra
 copyright: Copyright © 2026 krishnakoushik192
 
 directories:
@@ -27,7 +27,7 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  artifactName: Drip-Setup-${version}.${ext}
+  artifactName: Hydra-Setup-${version}.${ext}
 
 nsis:
   oneClick: false
@@ -35,7 +35,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Drip
+  shortcutName: Hydra
   runAfterFinish: true
   deleteAppDataOnUninstall: false
 
@@ -44,7 +44,7 @@ mac:
     - target: dmg
       arch: [arm64, x64]
   category: public.app-category.healthcare-fitness
-  artifactName: Drip-${version}-mac-${arch}.${ext}
+  artifactName: Hydra-${version}-mac-${arch}.${ext}
   # Not signed with an Apple Developer ID (see README for how to open it).
   identity: null
   extendInfo:
@@ -52,4 +52,4 @@ mac:
     LSUIElement: true
 
 dmg:
-  title: Drip ${version}
+  title: Hydra ${version}

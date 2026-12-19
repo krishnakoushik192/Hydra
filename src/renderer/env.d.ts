@@ -1,8 +1,8 @@
-import type { DripApi, SettingsApi } from '../shared/ipc'
+import type { HydraApi, SettingsApi } from '../shared/ipc'
 
 declare global {
   interface Window {
-    drip: DripApi
+    hydra: HydraApi
     settingsApi: SettingsApi
   }
 }

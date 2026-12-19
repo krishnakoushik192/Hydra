@@ -1,4 +1,4 @@
-import type { DripAction, DripEffect, Settings, SettingsSnapshot, ViewState } from './types'
+import type { HydraAction, HydraEffect, Settings, SettingsSnapshot, ViewState } from './types'
 
 /** Channels used by the settings window. */
 export const SETTINGS_IPC = {
@@ -18,24 +18,24 @@ export interface SettingsApi {
 /** IPC channel names: the single source of truth shared by main, preload and renderer. */
 export const IPC = {
   // renderer → main
-  setInteractive: 'drip:set-interactive',
-  dragStart: 'drip:drag-start',
-  dragEnd: 'drip:drag-end',
-  showContextMenu: 'drip:context-menu',
-  action: 'drip:action',
+  setInteractive: 'hydra:set-interactive',
+  dragStart: 'hydra:drag-start',
+  dragEnd: 'hydra:drag-end',
+  showContextMenu: 'hydra:context-menu',
+  action: 'hydra:action',
   // main → renderer
-  view: 'drip:view',
-  effect: 'drip:effect'
+  view: 'hydra:view',
+  effect: 'hydra:effect'
 } as const
 
-/** The API the character preload exposes as `window.drip`. */
-export interface DripApi {
-  /** true = capture the mouse (cursor is over Drip), false = click-through. */
+/** The API the character preload exposes as `window.hydra`. */
+export interface HydraApi {
+  /** true = capture the mouse (cursor is over Hydra), false = click-through. */
   setInteractive(interactive: boolean): void
   dragStart(): void
   dragEnd(): void
   showContextMenu(): void
-  act(action: DripAction): void
+  act(action: HydraAction): void
   onView(cb: (view: ViewState) => void): void
-  onEffect(cb: (effect: DripEffect) => void): void
+  onEffect(cb: (effect: HydraEffect) => void): void
 }

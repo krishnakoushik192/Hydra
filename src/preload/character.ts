@@ -1,9 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type DripApi } from '../shared/ipc'
-import type { DripEffect, ViewState } from '../shared/types'
+import { IPC, type HydraApi } from '../shared/ipc'
+import type { HydraEffect, ViewState } from '../shared/types'
 
 // The renderer gets this tiny API and nothing else: no Node, no raw ipcRenderer.
-const api: DripApi = {
+const api: HydraApi = {
   setInteractive: (interactive) => ipcRenderer.send(IPC.setInteractive, interactive),
   dragStart: () => ipcRenderer.send(IPC.dragStart),
   dragEnd: () => ipcRenderer.send(IPC.dragEnd),
@@ -13,8 +13,8 @@ const api: DripApi = {
     ipcRenderer.on(IPC.view, (_e, view: ViewState) => cb(view))
   },
   onEffect: (cb) => {
-    ipcRenderer.on(IPC.effect, (_e, effect: DripEffect) => cb(effect))
+    ipcRenderer.on(IPC.effect, (_e, effect: HydraEffect) => cb(effect))
   }
 }
 
-contextBridge.exposeInMainWorld('drip', api)
+contextBridge.exposeInMainWorld('hydra', api)

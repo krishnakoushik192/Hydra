@@ -5,7 +5,7 @@ import { trayIconImage } from './trayIcon'
 let current: Notification | null = null
 
 /**
- * Windows toast, used when Drip can't walk on screen (fullscreen app, game,
+ * Windows toast, used when Hydra can't walk on screen (fullscreen app, game,
  * presentation). Needs app.setAppUserModelId() (see index.ts) to show up.
  */
 export function showReminderToast(drankMl: number, goalMl: number, glassMl: number, onClick: () => void): void {

@@ -25,7 +25,7 @@ const WAKE_GRACE_MS = 60_000
  * or in a burst on wake. We store the absolute time the next reminder is due
  * and simply compare it with Date.now() every 15 s. After sleep the very next
  * tick sees the real clock, so nothing replays and nothing is lost. On wake we
- * also add a short grace period so Drip doesn't jump at you the second the
+ * also add a short grace period so Hydra doesn't jump at you the second the
  * lid opens.
  */
 export class Scheduler extends EventEmitter {
@@ -91,8 +91,8 @@ export class Scheduler extends EventEmitter {
 
     const intervalMs = getSettings().intervalMin * MIN
     if (this.nextDueAt === null) {
-      // Dev aid: DRIP_FIRST_REMINDER_SEC=10 makes the first reminder come quickly.
-      const debugSec = Number(process.env['DRIP_FIRST_REMINDER_SEC'])
+      // Dev aid: HYDRA_FIRST_REMINDER_SEC=10 makes the first reminder come quickly.
+      const debugSec = Number(process.env['HYDRA_FIRST_REMINDER_SEC'])
       const first = !this.started && debugSec > 0 ? debugSec * 1000 : intervalMs
       this.started = true
       this.nextDueAt = now + first
