@@ -16,12 +16,16 @@ const QUNS_PRESENTATION_MODE = 4 // presentation mode
 type QueryFn = (out: number[]) => number
 let query: QueryFn | null = null
 
-try {
-  const shell32 = koffi.load('shell32.dll')
-  query = shell32.func('long __stdcall SHQueryUserNotificationState(_Out_ int *pquns)') as QueryFn
-} catch (err) {
-  // Not fatal: without it we simply never treat the user as busy.
-  console.warn('[drip] fullscreen detection unavailable:', err)
+// Windows only. On macOS we never treat the user as busy (macOS Focus modes
+// already hold back notifications, and fullscreen apps live in their own Space).
+if (process.platform === 'win32') {
+  try {
+    const shell32 = koffi.load('shell32.dll')
+    query = shell32.func('long __stdcall SHQueryUserNotificationState(_Out_ int *pquns)') as QueryFn
+  } catch (err) {
+    // Not fatal: without it we simply never treat the user as busy.
+    console.warn('[drip] fullscreen detection unavailable:', err)
+  }
 }
 
 /** True when a fullscreen app/game/presentation is in front, or the user isn't at the screen. */

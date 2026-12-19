@@ -1,6 +1,9 @@
 import '@fontsource-variable/inter'
 import type { Settings, SettingsSnapshot } from '../../shared/types'
 
+// macOS draws its window buttons on the left of our custom title bar.
+if (navigator.userAgent.includes('Macintosh')) document.body.classList.add('mac')
+
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
 const goal = $<HTMLInputElement>('goal')

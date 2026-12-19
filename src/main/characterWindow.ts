@@ -57,9 +57,9 @@ export function createCharacterWindow(h: CharacterHandlers): BrowserWindow {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    // 'toolbar' = WS_EX_TOOLWINDOW: no taskbar button AND hidden from Alt+Tab.
-    // skipTaskbar alone would still leave Drip in the Alt+Tab list.
-    type: 'toolbar',
+    // Windows: 'toolbar' = WS_EX_TOOLWINDOW: no taskbar button AND hidden from
+    // Alt+Tab (skipTaskbar alone would still leave it in the Alt+Tab list).
+    ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
@@ -84,6 +84,8 @@ export function createCharacterWindow(h: CharacterHandlers): BrowserWindow {
    * Drip.
    */
   win.setIgnoreMouseEvents(true, { forward: true })
+  // macOS: follow the user across Spaces (desktops) instead of staying on one.
+  if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false })
 
   win.webContents.on('did-finish-load', () => {
     pageReady = true

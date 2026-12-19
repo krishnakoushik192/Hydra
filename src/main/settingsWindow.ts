@@ -50,9 +50,11 @@ export function openSettings(): void {
     icon: trayIconImage(32),
     backgroundColor: '#0B0B0B',
     autoHideMenuBar: true,
-    // Dark custom title bar that keeps the native min/close buttons.
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0B0B0B', symbolColor: '#D4AF37', height: 36 },
+    // Dark custom title bar that keeps the native window buttons
+    // (Windows: min/close on the right; macOS: traffic lights on the left).
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 12 } }
+      : { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#0B0B0B', symbolColor: '#D4AF37', height: 36 } }),
     webPreferences: {
       preload: join(__dirname, '../preload/settings.js'),
       contextIsolation: true,
