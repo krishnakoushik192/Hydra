@@ -19,8 +19,8 @@ export const NUDGE_EVERY_MIN = 10
 export const MAX_NUDGES = 3
 
 /**
- * Character window size in DIPs. Drip itself is ~104x121 at the bottom centre;
- * the rest is transparent, click-through room for speech bubbles.
+ * Character window size in DIPs. The character is ~112x149 at the bottom
+ * centre; the rest is transparent, click-through room for speech bubbles.
  */
 export const WIN_W = 220
-export const WIN_H = 250
+export const WIN_H = 280

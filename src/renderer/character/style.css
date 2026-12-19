@@ -34,9 +34,9 @@ body {
   position: absolute;
   left: 50%;
   bottom: 2px;
-  width: 104px;
-  height: 121px;
-  margin-left: -52px;
+  width: 112px;
+  height: 149px;
+  margin-left: -56px;
   transform-origin: 50% 100%;
   transition: transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
@@ -89,24 +89,44 @@ body {
   cursor: grabbing;
 }
 
-.water {
+/* Water bottle: its level is today's progress; it moves up when raised. */
+.bottle-water {
   transition: transform 900ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
+.bottle-pos {
+  transform: translate(90px, 112px);
+  transition: transform 350ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.bottle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
 
-/* Face parts: which ones show depends on the mood. */
+/* Face parts and the raised arm: which ones show depends on the mood. */
 .eyes,
 .eyes-closed,
 .eyes-happy,
 .mouth,
 .brows,
-.arm,
-.glass,
+.arm-up,
 .zzz {
   display: none;
 }
 .eyes-open,
-.m-smile {
+.m-smile,
+.brows-normal {
   display: inline;
+}
+
+.leg,
+.arm,
+.head {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.head {
+  transform-origin: 50% 90%;
+  transition: transform 400ms;
 }
 
 .pupils,
@@ -130,73 +150,71 @@ body {
   transform: translateX(-3px);
 }
 
-.foot {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* --- walk: a bouncy waddle, feet stepping --- */
+/* --- walk: a bouncy little stride, legs and arms swinging --- */
 .mood-walk .drip-svg {
-  animation: waddle 0.42s ease-in-out infinite alternate;
+  animation: stride 0.42s ease-in-out infinite alternate;
 }
-@keyframes waddle {
+@keyframes stride {
   from {
-    transform: translateY(0) rotate(-5deg);
+    transform: translateY(0) rotate(-2.5deg);
   }
   to {
-    transform: translateY(-6px) rotate(5deg);
+    transform: translateY(-4px) rotate(2.5deg);
   }
 }
-.mood-walk .foot-l {
-  animation: step 0.42s ease-in-out infinite alternate;
+.mood-walk .leg-l,
+.mood-walk .arm-r {
+  animation: swing 0.42s ease-in-out infinite alternate;
 }
-.mood-walk .foot-r {
-  animation: step 0.42s ease-in-out infinite alternate-reverse;
+.mood-walk .leg-r,
+.mood-walk .arm-l {
+  animation: swing 0.42s ease-in-out infinite alternate-reverse;
 }
-@keyframes step {
+@keyframes swing {
   from {
-    transform: translateY(0);
+    transform: rotate(-12deg);
   }
   to {
-    transform: translateY(-4px);
+    transform: rotate(12deg);
   }
 }
 
-/* --- thirsty: smaller, sad, holding up an empty glass --- */
+/* --- thirsty: a bit smaller, sad, holding the bottle up --- */
 .mood-thirsty {
-  transform: scale(0.9);
+  transform: scale(0.93);
 }
-.mood-thirsty .brows,
-.mood-thirsty .m-frown,
-.mood-thirsty .arm {
-  display: inline;
-}
-.mood-thirsty .m-smile {
+.mood-thirsty .brows-normal,
+.mood-thirsty .m-smile,
+.mood-thirsty .arm-r {
   display: none;
 }
-.mood-thirsty .glass {
-  display: block;
-  position: absolute;
-  left: 88px;
-  top: 40px;
-  width: 26px;
-  height: 35px;
-  transform-origin: 50% 100%;
-  animation: hold-up 1.6s ease-in-out infinite;
+.mood-thirsty .brows-sad,
+.mood-thirsty .m-frown,
+.mood-thirsty .arm-up {
+  display: inline;
 }
-@keyframes hold-up {
+.mood-thirsty .head {
+  transform: rotate(-4deg);
+}
+.mood-thirsty .bottle-pos {
+  transform: translate(88.5px, 37px);
+}
+.mood-thirsty .bottle {
+  animation: shake-bottle 1.6s ease-in-out infinite;
+}
+@keyframes shake-bottle {
   0%,
   100% {
-    transform: rotate(8deg) translateY(0);
+    transform: rotate(6deg);
   }
   50% {
-    transform: rotate(14deg) translateY(-4px);
+    transform: rotate(14deg) translateY(-2px);
   }
 }
 
 /* --- happy: big smile, ^ ^ eyes, a little bigger --- */
 .mood-happy {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 .mood-happy .eyes-open,
 .mood-happy .m-smile {
@@ -207,7 +225,7 @@ body {
   display: inline;
 }
 
-/* --- sleepy: eyes closed, tiny mouth, floating z z z --- */
+/* --- sleepy: eyes closed, tiny mouth, head tilted, floating z z z --- */
 .mood-sleepy .eyes-open,
 .mood-sleepy .m-smile {
   display: none;
@@ -215,6 +233,9 @@ body {
 .mood-sleepy .eyes-closed,
 .mood-sleepy .m-o {
   display: inline;
+}
+.mood-sleepy .head {
+  transform: rotate(7deg);
 }
 .mood-sleepy .drip-svg {
   animation-duration: 5s;
@@ -378,7 +399,7 @@ body {
 .bubble {
   position: absolute;
   left: 50%;
-  bottom: 128px;
+  bottom: 156px;
   width: 188px;
   margin-left: -94px;
   box-sizing: border-box;
