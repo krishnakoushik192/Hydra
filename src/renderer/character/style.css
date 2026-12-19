@@ -1,10 +1,16 @@
 /*
  * Performance rules for this window (target: <2% CPU idle):
- * - Continuous animations only touch `transform`/`opacity` of HTML elements,
- *   which the GPU compositor runs without repainting the SVG.
+ * - Continuous animations only touch `transform`/`opacity`, which the GPU
+ *   compositor runs without repainting the SVG.
  * - Blinking is a short class toggle every few seconds, not a running loop.
- * - Everything pauses when the window is hidden (see main.ts).
+ * - When Drip is off screen the window is hidden and everything is paused.
  */
+:root {
+  --ink: #16385c;
+  --mint: #8ee8d3;
+  --blue: #4a9fe3;
+}
+
 html,
 body {
   margin: 0;
@@ -14,12 +20,15 @@ body {
   background: transparent;
   user-select: none;
   -webkit-user-select: none;
+  font-family: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 #stage {
   position: absolute;
   inset: 0;
 }
+
+/* ================= Drip ================= */
 
 .drip {
   position: absolute;
@@ -29,9 +38,12 @@ body {
   height: 121px;
   margin-left: -52px;
   transform-origin: 50% 100%;
+  transition: transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
 .drip-svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -63,7 +75,6 @@ body {
   will-change: transform;
   animation: shadow 3.2s ease-in-out infinite;
 }
-
 @keyframes shadow {
   50% {
     transform: scale(0.82);
@@ -71,29 +82,180 @@ body {
   }
 }
 
-/* --- SVG parts --- */
-[data-hit] {
+[data-drag] {
   cursor: grab;
 }
-.dragging [data-hit] {
+.dragging [data-drag] {
   cursor: grabbing;
-}
-
-.eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 70ms ease-in;
-}
-.blink .eyes {
-  transform: scaleY(0.1);
 }
 
 .water {
   transition: transform 900ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
-/* Click feedback: a quick squish. */
-.drip.boop {
+/* Face parts: which ones show depends on the mood. */
+.eyes,
+.eyes-closed,
+.eyes-happy,
+.mouth,
+.brows,
+.arm,
+.glass,
+.zzz {
+  display: none;
+}
+.eyes-open,
+.m-smile {
+  display: inline;
+}
+
+.pupils,
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.eyes {
+  transition: transform 70ms ease-in;
+}
+.blink .eyes {
+  transform: scaleY(0.1);
+}
+.pupils {
+  transition: transform 200ms;
+}
+.facing-right .pupils {
+  transform: translateX(3px);
+}
+.mood-walk:not(.facing-right) .pupils {
+  transform: translateX(-3px);
+}
+
+.foot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* --- walk: a bouncy waddle, feet stepping --- */
+.mood-walk .drip-svg {
+  animation: waddle 0.42s ease-in-out infinite alternate;
+}
+@keyframes waddle {
+  from {
+    transform: translateY(0) rotate(-5deg);
+  }
+  to {
+    transform: translateY(-6px) rotate(5deg);
+  }
+}
+.mood-walk .foot-l {
+  animation: step 0.42s ease-in-out infinite alternate;
+}
+.mood-walk .foot-r {
+  animation: step 0.42s ease-in-out infinite alternate-reverse;
+}
+@keyframes step {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+/* --- thirsty: smaller, sad, holding up an empty glass --- */
+.mood-thirsty {
+  transform: scale(0.9);
+}
+.mood-thirsty .brows,
+.mood-thirsty .m-frown,
+.mood-thirsty .arm {
+  display: inline;
+}
+.mood-thirsty .m-smile {
+  display: none;
+}
+.mood-thirsty .glass {
+  display: block;
+  position: absolute;
+  left: 88px;
+  top: 40px;
+  width: 26px;
+  height: 35px;
+  transform-origin: 50% 100%;
+  animation: hold-up 1.6s ease-in-out infinite;
+}
+@keyframes hold-up {
+  0%,
+  100% {
+    transform: rotate(8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(14deg) translateY(-4px);
+  }
+}
+
+/* --- happy: big smile, ^ ^ eyes, a little bigger --- */
+.mood-happy {
+  transform: scale(1.08);
+}
+.mood-happy .eyes-open,
+.mood-happy .m-smile {
+  display: none;
+}
+.mood-happy .eyes-happy,
+.mood-happy .m-open {
+  display: inline;
+}
+
+/* --- sleepy: eyes closed, tiny mouth, floating z z z --- */
+.mood-sleepy .eyes-open,
+.mood-sleepy .m-smile {
+  display: none;
+}
+.mood-sleepy .eyes-closed,
+.mood-sleepy .m-o {
+  display: inline;
+}
+.mood-sleepy .drip-svg {
+  animation-duration: 5s;
+}
+.mood-sleepy .zzz {
+  display: block;
+  position: absolute;
+  right: -6px;
+  top: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.zzz span {
+  position: absolute;
+  opacity: 0;
+  animation: zzz 3s ease-out infinite;
+}
+.zzz span:nth-child(2) {
+  animation-delay: 1s;
+  font-size: 13px;
+}
+.zzz span:nth-child(3) {
+  animation-delay: 2s;
+  font-size: 16px;
+}
+@keyframes zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 10px);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(14px, -22px);
+  }
+}
+
+/* --- one-shot effects --- */
+.boop .drip-svg {
   animation: boop 380ms ease-out;
 }
 @keyframes boop {
@@ -102,6 +264,102 @@ body {
   }
   65% {
     transform: scale(0.95, 1.06);
+  }
+}
+
+.nudge .drip-svg {
+  animation: nudge 0.9s ease-out;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  15% {
+    transform: translateY(-14px);
+  }
+  30% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  45% {
+    transform: translateY(-8px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+}
+
+.jump .drip-svg {
+  animation: jump 0.7s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+@keyframes jump {
+  0% {
+    transform: scale(1.08, 0.9);
+  }
+  35% {
+    transform: translateY(-26px) scale(0.95, 1.06);
+  }
+  70% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.spin .drip-svg {
+  animation: spin 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+}
+@keyframes spin {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-18px) rotate(0deg);
+  }
+  80% {
+    transform: translateY(-18px) rotate(360deg);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+
+.sparkles {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 0;
+  height: 0;
+}
+.sparkles i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  background: radial-gradient(circle, #fff 0 25%, #bff7ea 26% 45%, transparent 46%);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: sparkle 0.9s ease-out forwards;
+}
+.sparkles i:nth-child(odd) {
+  background: #8ee8d3;
+}
+@keyframes sparkle {
+  0% {
+    /* start already outside the face so no sparkle covers Drip's eyes/mouth */
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 0.55), calc(var(--dy) * 0.55)) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg);
   }
 }
 
@@ -115,7 +373,118 @@ body {
   opacity: 0;
 }
 
-/* Window hidden or minimised: freeze everything. */
+/* ================= Speech bubble ================= */
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  width: 188px;
+  margin-left: -94px;
+  box-sizing: border-box;
+  padding: 10px 12px 11px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow:
+    0 6px 18px rgba(22, 56, 92, 0.18),
+    0 1px 3px rgba(22, 56, 92, 0.12);
+  transform-origin: 50% 100%;
+  animation: pop-in 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.bubble[hidden] {
+  display: none;
+}
+.bubble::after {
+  /* tail pointing at Drip */
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+
+.b-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.b-sub {
+  margin-top: 1px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.b-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.b-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #e3f3fb;
+  overflow: hidden;
+}
+.b-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--mint), var(--blue));
+  transform-origin: 0 50%;
+  transition: transform 700ms cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.b-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+.b-actions button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 120ms,
+    filter 120ms;
+}
+.b-actions button:active {
+  transform: scale(0.96);
+}
+.b-actions .primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #5cc9d8, var(--blue));
+}
+.b-actions .primary:hover {
+  filter: brightness(1.06);
+}
+.b-actions .ghost {
+  color: var(--ink);
+  background: #eef6fb;
+}
+.b-actions .ghost:hover {
+  background: #e2eff7;
+}
+
+/* Window hidden: freeze everything. */
 .paused *,
 .paused *::before,
 .paused *::after {

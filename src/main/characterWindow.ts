@@ -1,19 +1,45 @@
-import { app, BrowserWindow, ipcMain, Menu, screen, type IpcMainEvent, type Point } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, type IpcMainEvent, type Menu, type Point } from 'electron'
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
 import { WIN_W, WIN_H } from '../shared/defaults'
-import { restore, settle } from './positioning'
-import { storage } from './storage'
+import type { DripAction, DripEffect, ViewState } from '../shared/types'
+import { displayFor, restore, restingY, settle } from './positioning'
+import { storage, getSettings } from './storage'
 
-let win: BrowserWindow | null = null
-let dragTimer: NodeJS.Timeout | null = null
-let dragOffset: Point = { x: 0, y: 0 }
+/** Walking speed along the taskbar, DIP per second. */
+const WALK_SPEED = 120
+/** How far past the screen edge Drip starts/ends a walk (its body is ~58 DIP in from the window edge). */
+const OFFSTAGE = 40
 
-export function getCharacterWindow(): BrowserWindow | null {
-  return win
+export interface CharacterHandlers {
+  onAction(action: DripAction): void
+  buildContextMenu(): Menu
 }
 
-export function createCharacterWindow(): BrowserWindow {
+type Phase = 'hidden' | 'entering' | 'here' | 'leaving'
+
+let win: BrowserWindow | null = null
+let handlers: CharacterHandlers
+let phase: Phase = 'hidden'
+let pageReady = false
+let view: ViewState = {
+  onScreen: false,
+  mood: 'idle',
+  bubble: null,
+  facing: 'left',
+  drankMl: 0,
+  goalMl: 3000,
+  glassMl: 250
+}
+
+let walkTimer: NodeJS.Timeout | null = null
+let walkDone: (() => void) | null = null
+let dragTimer: NodeJS.Timeout | null = null
+let dragOffset: Point = { x: 0, y: 0 }
+let leaveAfterDrag = false
+
+export function createCharacterWindow(h: CharacterHandlers): BrowserWindow {
+  handlers = h
   const start = restore(storage.get('position'))
 
   win = new BrowserWindow({
@@ -39,31 +65,30 @@ export function createCharacterWindow(): BrowserWindow {
       preload: join(__dirname, '../preload/character.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // The reminder chime plays without a click on the page first.
+      autoplayPolicy: 'no-user-gesture-required'
     }
   })
 
   /*
    * CLICK-THROUGH — why this dance:
-   * The window is a transparent rectangle, but only Drip's body should be
-   * clickable. Windows can't hit-test per pixel for us, so by default we tell
-   * it to ignore the mouse entirely; clicks fall through to whatever is
-   * behind. `forward: true` keeps sending mousemove events to the page anyway,
-   * which lets the renderer hit-test the cursor against the SVG shape and ask
-   * us (setInteractive) to start catching the mouse only while it is over Drip.
+   * The window is a transparent rectangle, but only Drip (and its bubble)
+   * should be clickable. Windows can't hit-test per pixel for us, so by
+   * default we tell it to ignore the mouse entirely; clicks fall through to
+   * whatever is behind. `forward: true` keeps sending mousemove events to the
+   * page anyway, which lets the renderer hit-test the cursor against the SVG
+   * shape and ask us (setInteractive) to catch the mouse only while it is over
+   * Drip.
    */
   win.setIgnoreMouseEvents(true, { forward: true })
 
-  win.once('ready-to-show', () => {
-    if (!win) return
-    // Re-apply bounds once the window exists: on mixed-DPI setups Windows can
-    // scale a window created on a secondary monitor using the primary's DPI.
-    win.setBounds({ ...start, width: WIN_W, height: WIN_H })
-    // showInactive: appear without stealing focus from what the user is doing.
-    win.showInactive()
+  win.webContents.on('did-finish-load', () => {
+    pageReady = true
+    pushView()
   })
-
   win.on('closed', () => {
+    stopWalk()
     stopDrag()
     win = null
   })
@@ -76,6 +101,149 @@ export function createCharacterWindow(): BrowserWindow {
   watchDisplays()
   return win
 }
+
+export function isOnScreen(): boolean {
+  return phase !== 'hidden'
+}
+
+export function isArrived(): boolean {
+  return phase === 'here'
+}
+
+/** Merge a partial view state and send it to the page. */
+export function setView(patch: Partial<ViewState>): void {
+  view = { ...view, ...patch }
+  pushView()
+}
+
+export function getView(): ViewState {
+  return view
+}
+
+export function playEffect(effect: DripEffect): void {
+  if (win && pageReady) win.webContents.send(IPC.effect, effect)
+}
+
+function pushView(): void {
+  if (win && pageReady) win.webContents.send(IPC.view, view)
+}
+
+/* ------------------------------------------------------------------ *
+ * Visits: Drip normally isn't on screen. When it is needed it walks in
+ * from the right edge along the taskbar, and walks back out afterwards.
+ * ------------------------------------------------------------------ */
+
+/** Walk on screen to Drip's spot; `onArrive` runs once it is standing there. */
+export function enter(onArrive: () => void): void {
+  if (!win) return
+  if (phase === 'here' || phase === 'entering') {
+    if (phase === 'here') onArrive()
+    else chainWalkDone(onArrive)
+    return
+  }
+
+  const saved = storage.get('position')
+  const target = restore(saved)
+  const display = displayFor(target)
+  const y = restingY(display)
+  const wa = display.workArea
+  const fromX = phase === 'leaving' ? win.getPosition()[0] : wa.x + wa.width - OFFSTAGE
+
+  stopWalk()
+  phase = 'entering'
+  win.setIgnoreMouseEvents(true, { forward: true })
+  place(fromX, y)
+  setView({ onScreen: true })
+  if (!win.isVisible()) win.showInactive() // never steal focus
+
+  const arrive = (): void => {
+    phase = 'here'
+    setView({ mood: 'idle', facing: 'left' })
+    onArrive()
+  }
+  if (!getSettings().walking) {
+    place(target.x, y)
+    arrive()
+    return
+  }
+  walkTo(target.x, y, arrive)
+}
+
+/** Close any bubble, walk off the right edge and hide. */
+export function leave(): void {
+  if (!win || phase === 'hidden' || phase === 'leaving') return
+  if (dragTimer) {
+    leaveAfterDrag = true
+    return
+  }
+  setView({ bubble: null })
+  const [x, y] = win.getPosition()
+  const display = displayFor({ x, y })
+  const onTaskbar = Math.abs(y - restingY(display)) < 2
+  phase = 'leaving'
+
+  const hide = (): void => {
+    phase = 'hidden'
+    win?.setIgnoreMouseEvents(true, { forward: true })
+    win?.hide()
+    setView({ mood: 'idle', onScreen: false }) // page pauses everything → ~0% CPU
+  }
+  if (!onTaskbar || !getSettings().walking) {
+    // Dragged up onto the desktop: don't walk through the air, just go.
+    hide()
+    return
+  }
+  const wa = display.workArea
+  walkTo(wa.x + wa.width - OFFSTAGE, y, hide)
+}
+
+function walkTo(targetX: number, y: number, done: () => void): void {
+  if (!win) return
+  stopWalk()
+  const startX = win.getPosition()[0]
+  const distance = targetX - startX
+  setView({ mood: 'walk', facing: distance < 0 ? 'left' : 'right' })
+  const duration = Math.max(1, (Math.abs(distance) / WALK_SPEED) * 1000)
+  const t0 = Date.now()
+  walkDone = done
+  // The window itself moves (cheap: no repaint of the page). It only runs for
+  // the few seconds of a walk.
+  walkTimer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - t0) / duration)
+    place(startX + distance * t, y)
+    if (t >= 1) {
+      const cb = walkDone
+      stopWalk()
+      cb?.()
+    }
+  }, 16)
+}
+
+function chainWalkDone(next: () => void): void {
+  const prev = walkDone
+  walkDone = () => {
+    prev?.()
+    next()
+  }
+}
+
+function stopWalk(): void {
+  if (walkTimer) clearInterval(walkTimer)
+  walkTimer = null
+  walkDone = null
+}
+
+/**
+ * setBounds (not setPosition) with a fixed size: crossing onto a monitor with
+ * a different scale factor would otherwise let Windows resize the window.
+ */
+function place(x: number, y: number): void {
+  win?.setBounds({ x: Math.round(x), y: Math.round(y), width: WIN_W, height: WIN_H })
+}
+
+/* ------------------------------------------------------------------ *
+ * IPC from the page
+ * ------------------------------------------------------------------ */
 
 /** Only accept messages from our own character page. */
 function fromCharacter(e: IpcMainEvent): boolean {
@@ -91,21 +259,17 @@ function registerIpc(): void {
     if (!fromCharacter(e) || dragTimer) return
     win!.setIgnoreMouseEvents(!interactive, { forward: true })
   })
-
   ipcMain.on(IPC.dragStart, (e) => {
-    if (!fromCharacter(e)) return
-    startDrag()
+    if (fromCharacter(e)) startDrag()
   })
-
   ipcMain.on(IPC.dragEnd, (e) => {
-    if (!fromCharacter(e)) return
-    endDrag()
+    if (fromCharacter(e)) endDrag()
   })
-
   ipcMain.on(IPC.showContextMenu, (e) => {
-    if (!fromCharacter(e)) return
-    // Temporary menu for step 2; the full menu (Settings, Pause, Hide…) comes later.
-    Menu.buildFromTemplate([{ label: 'Quit Drip', click: () => app.quit() }]).popup({ window: win! })
+    if (fromCharacter(e)) handlers.buildContextMenu().popup({ window: win! })
+  })
+  ipcMain.on(IPC.action, (e, action: DripAction) => {
+    if (fromCharacter(e)) handlers.onAction(action)
   })
 }
 
@@ -115,10 +279,23 @@ function registerIpc(): void {
  * right-click on Drip) and fights with setIgnoreMouseEvents. Instead the
  * renderer only says "drag started/ended" and the main process moves the
  * window to follow the real cursor. screen.getCursorScreenPoint() is in DIPs
- * across all monitors, so this stays correct across mixed-DPI displays.
+ * across all monitors, so this stays correct on mixed-DPI setups.
  */
 function startDrag(): void {
   if (!win || dragTimer) return
+  // Picked up mid-walk: stop walking. If it was walking in, it has now "arrived".
+  if (phase === 'entering') {
+    const cb = walkDone
+    stopWalk()
+    phase = 'here'
+    cb?.()
+  } else if (phase === 'leaving') {
+    stopWalk()
+    phase = 'here'
+    leaveAfterDrag = true
+  }
+  setView({ mood: view.mood === 'walk' ? 'idle' : view.mood })
+
   const cursor = screen.getCursorScreenPoint()
   const [wx, wy] = win.getPosition()
   dragOffset = { x: cursor.x - wx, y: cursor.y - wy }
@@ -126,9 +303,7 @@ function startDrag(): void {
   dragTimer = setInterval(() => {
     if (!win) return stopDrag()
     const c = screen.getCursorScreenPoint()
-    // setBounds (not setPosition) with a fixed size: crossing onto a monitor
-    // with a different scale factor would otherwise let Windows resize us.
-    win.setBounds({ x: c.x - dragOffset.x, y: c.y - dragOffset.y, width: WIN_W, height: WIN_H })
+    place(c.x - dragOffset.x, c.y - dragOffset.y)
   }, 16)
 }
 
@@ -142,14 +317,18 @@ function endDrag(): void {
   stopDrag()
   const [x, y] = win.getPosition()
   const { point, saved } = settle({ x, y })
-  win.setBounds({ ...point, width: WIN_W, height: WIN_H })
+  place(point.x, point.y)
   storage.set('position', saved)
+  if (leaveAfterDrag) {
+    leaveAfterDrag = false
+    leave()
+  }
 }
 
 /*
  * Monitors get plugged/unplugged, DPI changes, the taskbar gets resized or
- * moved. Re-derive our spot from the saved relative position each time so
- * Drip stays on the taskbar (or comes back to the primary display).
+ * moved. If Drip is on screen, re-derive its spot from the saved relative
+ * position so it stays on the taskbar (or comes back to the primary display).
  */
 let displaysWatched = false
 function watchDisplays(): void {
@@ -160,9 +339,9 @@ function watchDisplays(): void {
     if (t) clearTimeout(t)
     // Windows fires several events in a burst while displays settle.
     t = setTimeout(() => {
-      if (!win || dragTimer) return
+      if (!win || dragTimer || phase !== 'here') return
       const p = restore(storage.get('position'))
-      win.setBounds({ ...p, width: WIN_W, height: WIN_H })
+      place(p.x, p.y)
     }, 300)
   }
   screen.on('display-added', reposition)

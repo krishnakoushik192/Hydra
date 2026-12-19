@@ -4,16 +4,23 @@ export const DEFAULT_SETTINGS: Settings = {
   intervalMin: 45,
   activeStart: '09:00',
   activeEnd: '23:00',
-  goalGlasses: 8,
+  goalMl: 3000,
   glassMl: 250,
   sound: true,
   walking: true,
   startWithWindows: false
 }
 
+/** "Later" pushes the reminder back this long. */
+export const SNOOZE_MIN = 10
+/** An ignored reminder nudges again after this long… */
+export const NUDGE_EVERY_MIN = 10
+/** …at most this many times, then Drip gives up until the next interval. */
+export const MAX_NUDGES = 3
+
 /**
  * Character window size in DIPs. Drip itself is ~104x121 at the bottom centre;
  * the rest is transparent, click-through room for speech bubbles.
  */
 export const WIN_W = 220
-export const WIN_H = 240
+export const WIN_H = 250

@@ -4,13 +4,19 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:"
     />
     <title>Drip</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <div id="stage">
+      <div id="bubble" class="bubble" data-hit hidden>
+        <div class="b-title"></div>
+        <div class="b-sub"></div>
+        <div class="b-meter"><div class="b-bar"><i></i></div><span class="b-amount"></span></div>
+        <div class="b-actions"></div>
+      </div>
       <div class="shadow"></div>
       <div id="drip" class="drip"></div>
     </div>

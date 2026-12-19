@@ -1,13 +1,18 @@
 /** Visual states Drip can be in. The main process decides which one is active. */
 export type DripMood = 'idle' | 'walk' | 'sleepy' | 'thirsty' | 'happy'
 
+/** Which speech bubble (if any) is open above Drip. */
+export type Bubble = 'reminder' | 'progress' | null
+
 export interface Settings {
   /** Minutes between reminders (15–120). */
   intervalMin: number
   /** Active hours, "HH:MM" 24h local time. */
   activeStart: string
   activeEnd: string
-  goalGlasses: number
+  /** Daily goal in millilitres. */
+  goalMl: number
+  /** One "glass" in millilitres. */
   glassMl: number
   sound: boolean
   walking: boolean
@@ -30,10 +35,29 @@ export interface SavedPosition {
 export interface StoreShape {
   settings: Settings
   position: SavedPosition | null
-  /** Glasses per local date key "YYYY-MM-DD". Trimmed to the last 7 days. */
+  /** Millilitres drunk per local date key "YYYY-MM-DD". Trimmed to the last 7 days. */
   history: Record<string, number>
   /** Epoch ms until which reminders are paused (0 = not paused). */
   pausedUntil: number
   /** Date key on which the user chose "Hide for today". */
   hiddenForDate: string | null
 }
+
+/** Everything the character page needs to draw itself. Sent main → renderer. */
+export interface ViewState {
+  /** False while Drip is off screen: the page pauses all animation. */
+  onScreen: boolean
+  mood: DripMood
+  bubble: Bubble
+  /** Direction Drip is facing/walking. */
+  facing: 'left' | 'right'
+  drankMl: number
+  goalMl: number
+  glassMl: number
+}
+
+/** One-shot effects main asks the page to play. */
+export type DripEffect = 'chime' | 'nudge' | 'celebrate'
+
+/** Things the user did on the character page. Sent renderer → main. */
+export type DripAction = 'done' | 'later' | 'add-glass' | 'toggle-progress' | 'bubble-timeout'
