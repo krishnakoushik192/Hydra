@@ -32,7 +32,20 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      - name: Install dependencies
+        shell: bash
+        run: |
+          # On failure, surface npm's error lines as a run annotation (visible
+          # on the run page without opening the full log).
+          set +e
+          npm ci --no-audit --no-fund > npm-ci.log 2>&1
+          status=$?
+          tail -n 15 npm-ci.log
+          if [ $status -ne 0 ]; then
+            msg=$(grep -iE 'npm (error|err!)|gyp|cnoke|Error:' npm-ci.log | tail -n 25 | awk '{printf "%s%%0A", $0}')
+            echo "::error title=npm ci failed::${msg}"
+            exit $status
+          fi
 
       - name: Build installer
         run: npm run dist:${{ matrix.target }}
