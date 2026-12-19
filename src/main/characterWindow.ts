@@ -14,6 +14,8 @@ const OFFSTAGE = 40
 export interface CharacterHandlers {
   onAction(action: DripAction): void
   buildContextMenu(): Menu
+  /** The user dragged the character (counts as interacting with it). */
+  onActivity(): void
 }
 
 type Phase = 'hidden' | 'entering' | 'here' | 'leaving'
@@ -319,6 +321,7 @@ function endDrag(): void {
   const { point, saved } = settle({ x, y })
   place(point.x, point.y)
   storage.set('position', saved)
+  handlers.onActivity()
   if (leaveAfterDrag) {
     leaveAfterDrag = false
     leave()

@@ -1,11 +1,12 @@
 import { app } from 'electron'
 import { Scheduler } from './scheduler'
-import { storage, getSettings } from './storage'
+import { storage, getSettings, updateSettings } from './storage'
 import { addGlass, dayKey, litres, todayMl } from './tracking'
 import { isUserBusy } from './fullscreen'
 import { closeReminderToast, showReminderToast } from './notifications'
 import { buildMenu, type MenuActions } from './menu'
 import { createTray, setTrayTooltip } from './tray'
+import { initSettings, notifySettingsWindow, openSettings } from './settingsWindow'
 import {
   createCharacterWindow,
   enter,
@@ -16,9 +17,11 @@ import {
   playEffect,
   setView
 } from './characterWindow'
-import type { DripAction } from '../shared/types'
+import type { DripAction, Settings } from '../shared/types'
 
 const HOUR = 3_600_000
+/** With no reminder waiting and no bubble open, the character walks off after this long. */
+const IDLE_LEAVE_MS = 12_000
 
 /**
  * Wires the pieces together: the scheduler says WHEN, this decides HOW
@@ -32,10 +35,27 @@ let visitReason: 'reminder' | 'peek' | null = null
 /** Bumped on every new visit so delayed "walk away" timers from an older visit do nothing. */
 let visitId = 0
 let toastShownForThisReminder = false
+/** Last time the user did something with the character, or it arrived. */
+let lastActivityAt = 0
+let startWithWindows = getSettings().startWithWindows
 
 export function startCompanion(): void {
-  createCharacterWindow({ onAction, buildContextMenu: menu })
+  createCharacterWindow({ onAction, buildContextMenu: menu, onActivity: () => (lastActivityAt = Date.now()) })
   createTray(showDrip, menu)
+  initSettings(applySettings)
+
+  /*
+   * Safety net: the character is a visitor, never a permanent desktop
+   * fixture. If it is on screen with no reminder waiting and no bubble open
+   * (e.g. it was dragged up onto the desktop), it walks off on its own.
+   */
+  setInterval(() => {
+    if (!isArrived() || scheduler.isDue || getView().bubble) return
+    if (Date.now() - lastActivityAt > IDLE_LEAVE_MS) {
+      visitReason = null
+      leave()
+    }
+  }, 3000)
 
   scheduler.on('remind', () => {
     toastShownForThisReminder = false
@@ -48,10 +68,15 @@ export function startCompanion(): void {
   })
   scheduler.on('expire', endReminderVisit)
   scheduler.on('cancel', endReminderVisit)
-  scheduler.on('day-changed', syncProgress)
+  scheduler.on('day-changed', () => {
+    syncProgress()
+    notifySettingsWindow()
+  })
 
   syncProgress()
   scheduler.start()
+  // Dev aid: DRIP_OPEN_SETTINGS=1 opens the settings window at launch.
+  if (!app.isPackaged && process.env['DRIP_OPEN_SETTINGS']) openSettings()
   // Keep the tray tooltip's "next reminder in N min" roughly current.
   setInterval(updateTooltip, 30_000)
 }
@@ -80,6 +105,29 @@ function nextInText(): string | null {
   return `in ${min} min`
 }
 
+/* ---------------- Settings ---------------- */
+
+/** Runs after any settings change (settings window or tray quick picks). */
+function applySettings(s: Settings): void {
+  if (s.startWithWindows !== startWithWindows) {
+    startWithWindows = s.startWithWindows
+    // In dev, Windows must launch electron.exe *with* the app folder; packaged
+    // builds just launch Drip.exe.
+    app.setLoginItemSettings(
+      app.isPackaged
+        ? { openAtLogin: s.startWithWindows }
+        : { openAtLogin: s.startWithWindows, path: process.execPath, args: [app.getAppPath()] }
+    )
+  }
+  scheduler.settingsChanged()
+  syncProgress()
+}
+
+function changeSettings(patch: Partial<Settings>): void {
+  applySettings(updateSettings(patch))
+  notifySettingsWindow()
+}
+
 /* ---------------- Reminders ---------------- */
 
 function deliverReminder(kind: 'first' | 'nudge'): void {
@@ -105,6 +153,7 @@ function showReminder(kind: 'first' | 'nudge'): void {
   const wasHere = isArrived() && getView().bubble === 'reminder'
   enter(() => {
     if (id !== visitId) return
+    lastActivityAt = Date.now()
     setView({ mood: 'thirsty', bubble: 'reminder' })
     // A nudge on an already-visible reminder is just a gentle bounce.
     if (kind === 'nudge' || wasHere) playEffect('nudge')
@@ -128,6 +177,7 @@ function showDrip(): void {
   const id = ++visitId
   enter(() => {
     if (id !== visitId) return
+    lastActivityAt = Date.now()
     setView({ ...progress(), mood: scheduler.allowed() ? 'idle' : 'sleepy', bubble: 'progress' })
   })
 }
@@ -135,6 +185,7 @@ function showDrip(): void {
 /* ---------------- What the user clicked on Drip ---------------- */
 
 function onAction(action: DripAction): void {
+  lastActivityAt = Date.now()
   switch (action) {
     case 'done':
       drink()
@@ -182,6 +233,8 @@ function drink(): void {
   scheduler.done()
   closeReminderToast()
   syncProgress()
+  notifySettingsWindow()
+  lastActivityAt = Date.now()
 
   if (!isOnScreen()) return
   const keepProgressOpen = getView().bubble === 'progress'
@@ -240,6 +293,9 @@ const actions: MenuActions = {
     }
     updateTooltip()
   },
+  setIntervalMin: (min) => changeSettings({ intervalMin: min }),
+  setGoalMl: (ml) => changeSettings({ goalMl: ml }),
+  openSettings,
   quit: () => app.quit()
 }
 
@@ -248,6 +304,7 @@ function menu(): Electron.Menu {
   return buildMenu(
     {
       ...p,
+      intervalMin: getSettings().intervalMin,
       paused: storage.get('pausedUntil') > Date.now(),
       hiddenToday: storage.get('hiddenForDate') === dayKey(),
       nextIn: nextInText()

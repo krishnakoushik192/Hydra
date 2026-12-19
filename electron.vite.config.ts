@@ -14,9 +14,13 @@ export default defineConfig({
   },
   preload: {
     build: {
+      // Sandboxed preloads can only require('electron'), not sibling chunk
+      // files, so each preload is bundled as one self-contained file.
+      isolatedEntries: true,
       rolldownOptions: {
         input: {
-          character: resolve(__dirname, 'src/preload/character.ts')
+          character: resolve(__dirname, 'src/preload/character.ts'),
+          settings: resolve(__dirname, 'src/preload/settings.ts')
         }
       }
     }
@@ -26,7 +30,8 @@ export default defineConfig({
     build: {
       rolldownOptions: {
         input: {
-          character: resolve(__dirname, 'src/renderer/character/index.html')
+          character: resolve(__dirname, 'src/renderer/character/index.html'),
+          settings: resolve(__dirname, 'src/renderer/settings/index.html')
         }
       }
     }

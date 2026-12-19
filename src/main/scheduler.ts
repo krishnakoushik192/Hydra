@@ -35,6 +35,8 @@ export class Scheduler extends EventEmitter {
   private lastPromptAt = 0
   private locked = false
   private started = false
+  /** When the current full-interval countdown began (null for snoozes). */
+  private countdownFrom: number | null = null
   private day = dayKey()
   private timer: NodeJS.Timeout | null = null
 
@@ -94,6 +96,7 @@ export class Scheduler extends EventEmitter {
       const first = !this.started && debugSec > 0 ? debugSec * 1000 : intervalMs
       this.started = true
       this.nextDueAt = now + first
+      this.countdownFrom = now
       return
     }
 
@@ -116,6 +119,7 @@ export class Scheduler extends EventEmitter {
       } else {
         this.due = false
         this.nextDueAt = now + intervalMs
+        this.countdownFrom = now
         this.emit('expire')
       }
       return
@@ -126,12 +130,14 @@ export class Scheduler extends EventEmitter {
   /** User drank: next reminder one full interval from now. */
   done(): void {
     this.due = false
-    this.nextDueAt = Date.now() + getSettings().intervalMin * MIN
+    this.countdownFrom = Date.now()
+    this.nextDueAt = this.countdownFrom + getSettings().intervalMin * MIN
   }
 
   /** "Later": try again in 10 minutes. */
   snooze(): void {
     this.due = false
+    this.countdownFrom = null
     this.nextDueAt = Date.now() + SNOOZE_MIN * MIN
   }
 
@@ -143,8 +149,21 @@ export class Scheduler extends EventEmitter {
     this.emit('remind')
   }
 
-  /** Re-evaluate right away (after pause/hide/settings changes). */
+  /** Re-evaluate right away (after pause/hide changes). */
   refresh(): void {
+    this.tick()
+  }
+
+  /**
+   * The interval or active hours changed: re-time the countdown from when it
+   * last started (so going 45 → 30 min, with 35 min already passed, reminds in
+   * about a minute instead of restarting from zero).
+   */
+  settingsChanged(): void {
+    if (!this.due && this.nextDueAt !== null && this.countdownFrom !== null) {
+      const intervalMs = getSettings().intervalMin * MIN
+      this.nextDueAt = Math.max(Date.now() + 30_000, this.countdownFrom + intervalMs)
+    }
     this.tick()
   }
 

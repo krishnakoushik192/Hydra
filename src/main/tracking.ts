@@ -27,6 +27,19 @@ export function addGlass(): number {
   return history[key]
 }
 
+/** The last 7 days including today, oldest first, with 0 for days without data. */
+export function lastSevenDays(): { date: string; ml: number }[] {
+  const history = storage.get('history')
+  const days: { date: string; ml: number }[] = []
+  for (let i = KEEP_DAYS - 1; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    const key = dayKey(d)
+    days.push({ date: key, ml: history[key] ?? 0 })
+  }
+  return days
+}
+
 /** Keep only the last 7 days. */
 function trim(history: Record<string, number>): Record<string, number> {
   const keys = Object.keys(history).sort().slice(-KEEP_DAYS)

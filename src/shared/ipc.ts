@@ -1,4 +1,19 @@
-import type { DripAction, DripEffect, ViewState } from './types'
+import type { DripAction, DripEffect, Settings, SettingsSnapshot, ViewState } from './types'
+
+/** Channels used by the settings window. */
+export const SETTINGS_IPC = {
+  get: 'settings:get',
+  update: 'settings:update',
+  /** main → settings page: something changed elsewhere (tray, a logged glass). */
+  changed: 'settings:changed'
+} as const
+
+/** The API the settings preload exposes as `window.settingsApi`. */
+export interface SettingsApi {
+  get(): Promise<SettingsSnapshot>
+  update(patch: Partial<Settings>): Promise<SettingsSnapshot>
+  onChanged(cb: (snap: SettingsSnapshot) => void): void
+}
 
 /** IPC channel names: the single source of truth shared by main, preload and renderer. */
 export const IPC = {

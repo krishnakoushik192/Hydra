@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:"
+    />
+    <title>Drip settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5C10 6 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-5-9-7-12.5Z" />
+      </svg>
+      <span>Drip</span>
+    </header>
+
+    <main>
+      <section class="today card" aria-label="Today">
+        <div class="today-top">
+          <div>
+            <div class="eyebrow">Today</div>
+            <div class="big"><span id="today-l">0</span> <small>of <span id="goal-l">3 L</span></small></div>
+            <div class="muted" id="today-glasses">0 of 12 glasses</div>
+          </div>
+          <div class="ring" id="ring" role="img" aria-label="Progress">
+            <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="27" /><circle class="ring-fg" id="ring-fg" cx="32" cy="32" r="27" /></svg>
+            <span id="ring-pct">0%</span>
+          </div>
+        </div>
+        <div class="week" id="week" aria-label="Last 7 days"></div>
+      </section>
+
+      <h2>Hydration</h2>
+      <section class="card">
+        <div class="row">
+          <label for="goal">Daily goal</label>
+          <div class="stepper">
+            <button type="button" id="goal-down" aria-label="Less">−</button>
+            <output id="goal-out">3 L</output>
+            <button type="button" id="goal-up" aria-label="More">+</button>
+          </div>
+        </div>
+        <input id="goal" type="range" min="1000" max="6000" step="250" />
+        <div class="divider"></div>
+        <div class="row">
+          <span class="label">Glass size</span>
+          <div class="chips" id="glass-chips" role="radiogroup" aria-label="Glass size"></div>
+        </div>
+        <div class="hint" id="glass-hint">12 glasses a day</div>
+      </section>
+
+      <h2>Reminders</h2>
+      <section class="card">
+        <div class="row">
+          <label for="interval">Remind me every</label>
+          <output id="interval-out">45 min</output>
+        </div>
+        <input id="interval" type="range" min="15" max="120" step="5" />
+        <div class="divider"></div>
+        <div class="row">
+          <span class="label">Active hours</span>
+          <div class="times">
+            <input id="start" type="time" aria-label="From" />
+            <span class="muted">to</span>
+            <input id="end" type="time" aria-label="To" />
+          </div>
+        </div>
+        <div class="hint">No reminders outside these hours. Set “to” to 12:00 AM to keep going until midnight.</div>
+        <div class="divider"></div>
+        <label class="row toggle"><span>Soft sound</span><input id="sound" type="checkbox" /><i></i></label>
+        <label class="row toggle"><span>Walk in along the taskbar</span><input id="walking" type="checkbox" /><i></i></label>
+      </section>
+
+      <h2>System</h2>
+      <section class="card">
+        <label class="row toggle"><span>Start with Windows</span><input id="startup" type="checkbox" /><i></i></label>
+      </section>
+    </main>
+
+    <footer><span id="saved" aria-live="polite"></span></footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

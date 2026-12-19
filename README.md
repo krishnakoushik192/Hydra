@@ -12,6 +12,8 @@ Built with Electron + TypeScript (electron-vite). Everything is stored locally �
 - Every 45 min (09:00–23:00): walks in from the right edge, thirsty face, speech bubble with **Done ✓** (logs 250 ml) or **Later** (10 min snooze). Ignored → gentle nudge every 10 min, at most 3, then it gives up until the next interval.
 - Fullscreen app, game or presentation in front → no walking over it, just a quiet Windows toast.
 - Tray left-click: shows the character with today's progress and **+1 glass**. Tray right-click / right-click on the character: drink, remind now, pause 1 hour, hide for today, quit.
+- **Settings** (tray → Settings…): daily goal in litres, glass size, reminder interval (15–120 min), active hours, sound, walking, start with Windows, plus today's progress and a 7-day chart. Changes save instantly. Quick picks for **Remind every** and **Daily goal** are also right in the tray menu.
+- The character never stays on the desktop: with no reminder waiting it walks off after a few idle seconds.
 - Click the character: progress bubble. Double-click: a twirl. Drag it anywhere; drop it near the taskbar and it snaps back on.
 
 ## Status
@@ -22,7 +24,8 @@ Built with Electron + TypeScript (electron-vite). Everything is stored locally �
 | 2 | Transparent always-on-top window, idle animation, click-through, dragging | ✅ |
 | 3 | Scheduler, thirsty state, speech bubble, toast | ✅ |
 | 4 | Tracking, progress bubble, happy / sleepy / walk | ✅ |
-| 5 | Settings window, start with Windows, installer | ⏳ (tray done) |
+| 5 | Settings window, tray, start with Windows | ✅ |
+| 5b | Windows installer (.exe) | ⏳ |
 
 ## Requirements
 
@@ -51,7 +54,7 @@ To see a reminder right away instead of waiting 45 minutes, use the tray menu's 
 $env:DRIP_FIRST_REMINDER_SEC = 5; npm run dev
 ```
 
-`$env:DRIP_USER_DATA = "C:\some\test\folder"` runs a dev copy with separate data (it won't touch your real history).
+`$env:DRIP_USER_DATA = "C:\some\test\folder"` runs a dev copy with separate data (it won't touch your real history). `$env:DRIP_OPEN_SETTINGS = 1` opens the settings window at launch.
 
 > If `npm run dev` says **"Electron uninstall"**, the Electron binary did not download during install. Run `node node_modules/electron/install.js` once.
 
@@ -78,7 +81,8 @@ src/
 │  └─ devOverrides.ts    test-only env overrides
 ├─ preload/           contextBridge APIs (contextIsolation on, no nodeIntegration)
 └─ renderer/
-   └─ character/      the character SVG, moods, speech bubble, chime, hit-testing
+   ├─ character/      the character SVG, moods, speech bubble, chime, hit-testing
+   └─ settings/       settings window (dark #0B0B0B, gold #D4AF37, Inter)
 ```
 
 Data is stored in `%APPDATA%\Drip\drip.json`.

@@ -43,6 +43,13 @@ export interface StoreShape {
   hiddenForDate: string | null
 }
 
+/** What the settings window shows: current settings plus the last 7 days. */
+export interface SettingsSnapshot {
+  settings: Settings
+  /** Oldest first, always 7 entries (missing days are 0). */
+  history: { date: string; ml: number }[]
+}
+
 /** Everything the character page needs to draw itself. Sent main → renderer. */
 export interface ViewState {
   /** False while Drip is off screen: the page pauses all animation. */
